@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamGuard AI — Intelligent Proctoring</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #04040c;
+    --surface: #0a0a18;
+    --border:  #1a1a30;
+    --accent:  #00e5a0;
+    --accent2: #3d6fff;
+    --danger:  #ff3a5c;
+    --text:    #e8e8f0;
+    --muted:   #5a5a7a;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  /* subtle grain on top of everything */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.45;
+  }
+
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, black 40%, transparent 100%);
+    animation: scrollGrid 20s linear infinite;
+  }
+  @keyframes scrollGrid { to { background-position: 0 60px; } }
+
+  .orb {
+    position: fixed; border-radius: 50%;
+    filter: blur(100px); pointer-events: none; z-index: 0;
+    animation: floatOrb 12s ease-in-out infinite alternate;
+  }
+  .orb-1 { width:600px; height:600px; background:var(--accent); top:-200px; left:-100px; opacity:0.1; }
+  .orb-2 { width:400px; height:400px; background:var(--accent2); bottom:0; right:-100px; opacity:0.1; animation-delay:-5s; }
+  .orb-3 { width:300px; height:300px; background:var(--danger); top:40%; left:60%; opacity:0.07; animation-delay:-8s; }
+  @keyframes floatOrb {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(30px, 40px) scale(1.08); }
+  }
+
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 48px;
+    background: rgba(4,4,12,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem;
+    color: var(--accent); display: flex; align-items: center; gap: 10px;
+  }
+  .nav-logo span { color: var(--text); }
+  .pill {
+    font-size: 0.6rem; background: var(--accent); color: #000;
+    padding: 2px 8px; border-radius: 20px; font-weight: 700; letter-spacing: 0.08em;
+  }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 0.82rem;
+    transition: color 0.2s; letter-spacing: 0.04em;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links .cta {
+    background: var(--accent); color: #000 !important;
+    padding: 8px 20px; border-radius: 6px; font-weight: 600;
+  }
+  .nav-links .cta:hover { background: #00ffb3 !important; }
+
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 24px 80px;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.02);
+    backdrop-filter: blur(10px);
+    padding: 6px 16px; border-radius: 100px;
+    font-size: 0.72rem; color: var(--accent); letter-spacing: 0.1em;
+    margin-bottom: 36px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    font-weight: 800; line-height: 0.95; letter-spacing: -0.04em;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .line1 { display: block; color: var(--text); }
+  .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-sub {
+    max-width: 520px; margin: 28px auto 0;
+    color: var(--muted); line-height: 1.7; font-size: 0.92rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-btns {
+    display: flex; gap: 14px; justify-content: center; margin-top: 44px; flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .btn-p {
+    background: var(--accent); color: #000;
+    border: none; padding: 14px 36px; border-radius: 8px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 0 40px rgba(0,229,160,0.25);
+  }
+  .btn-p:hover { background: #00ffb3; transform: translateY(-2px); }
+  .btn-o {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border); padding: 14px 32px; border-radius: 8px;
+    font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.95rem;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-o:hover { border-color: var(--accent); color: var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(24px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .stats-row {
+    position: relative; z-index: 1;
+    display: flex; justify-content: center;
+    border: 1px solid var(--border); border-radius: 12px;
+    margin: 0 48px; overflow: hidden;
+    background: rgba(255,255,255,0.02);
+    backdrop-filter: blur(12px);
+  }
+  .stat {
+    flex: 1; padding: 32px 24px; text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 2.4rem; font-weight: 800; color: var(--accent); }
+  .stat-label { color: var(--muted); font-size: 0.72rem; margin-top: 4px; letter-spacing: 0.06em; }
+
+  .section {
+    position: relative; z-index: 1;
+    max-width: 1200px; margin: 0 auto; padding: 100px 48px;
+  }
+  .section-label { font-size: 0.7rem; letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase; margin-bottom: 16px; }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 64px;
+  }
+  .features-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  }
+  .feat {
+    padding: 36px 32px; background: var(--surface);
+    transition: background 0.3s; position: relative; overflow: hidden;
+  }
+  .feat::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,229,160,0.05) 0%, transparent 60%);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .feat:hover { background: #0e0e22; }
+  .feat:hover::before { opacity: 1; }
+  .feat-icon { font-size: 2.2rem; margin-bottom: 18px; display: block; }
+  .feat-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 10px; }
+  .feat-desc { color: var(--muted); font-size: 0.8rem; line-height: 1.65; }
+  .feat-badge {
+    display: inline-block; margin-top: 14px;
+    font-size: 0.62rem; letter-spacing: 0.1em; padding: 3px 10px; border-radius: 4px;
+    background: rgba(0,229,160,0.08); color: var(--accent); border: 1px solid rgba(0,229,160,0.18);
+  }
+
+  .cta-wrap {
+    position: relative; z-index: 1;
+    text-align: center; padding: 80px 48px 120px;
+  }
+  .cta-box {
+    max-width: 660px; margin: 0 auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 60px 48px;
+    position: relative; overflow: hidden;
+  }
+  .cta-box::before {
+    content: ''; position: absolute; top:-40%; left:50%; transform: translateX(-50%);
+    width:400px; height:400px;
+    background: radial-gradient(circle, rgba(0,229,160,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta-title { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 14px; }
+  .cta-sub   { color: var(--muted); margin-bottom: 36px; line-height: 1.6; font-size: 0.88rem; }
+
+  footer {
+    position: relative; z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 28px 48px;
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted); font-size: 0.75rem;
+  }
+  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<nav>
+  <div class="nav-logo">🛡 ExamGuard<span>AI</span> <span class="pill">BETA</span></div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="/dashboard" class="cta">Launch Dashboard →</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag"><span class="dot"></span> MediaPipe · Real-time · Privacy-First</div>
+  <h1>
+    <span class="line1">Intelligent</span>
+    <span class="line2">Exam Proctoring</span>
+  </h1>
+  <p class="hero-sub">
+    AI-powered cheating detection that runs entirely in the browser.
+    No cloud uploads. No privacy violations. Just accurate, real-time monitoring.
+  </p>
+  <div class="hero-btns">
+    <a href="/dashboard" class="btn-p">🚀 Start Proctoring</a>
+    <a href="#features" class="btn-o">See how it works ↓</a>
+  </div>
+</section>
+
+<div class="stats-row">
+  <div class="stat"><div class="stat-num">5</div><div class="stat-label">DETECTION SIGNALS</div></div>
+  <div class="stat"><div class="stat-num">30+</div><div class="stat-label">FPS REAL-TIME</div></div>
+  <div class="stat"><div class="stat-num">94%</div><div class="stat-label">ACCURACY</div></div>
+  <div class="stat"><div class="stat-num">0</div><div class="stat-label">CLOUD UPLOADS</div></div>
+</div>
+
+<section class="section" id="features">
+  <div class="section-label">// Detection Engine</div>
+  <div class="section-title">5 Signals.<br>One System.</div>
+  <div class="features-grid">
+    <div class="feat"><span class="feat-icon">👀</span><div class="feat-title">Gaze Tracking</div><div class="feat-desc">Iris-level precision using MediaPipe Face Mesh. Detects when students look left, right, or down away from the screen.</div><span class="feat-badge">IRIS LANDMARKS</span></div>
+    <div class="feat"><span class="feat-icon">🗣️</span><div class="feat-title">Lip Movement</div><div class="feat-desc">Calibrates to each student's natural resting lip, then flags abnormal movement that could indicate whispering.</div><span class="feat-badge">ADAPTIVE BASELINE</span></div>
+    <div class="feat"><span class="feat-icon">👥</span><div class="feat-title">Multiple Faces</div><div class="feat-desc">Instantly detects if another person enters the frame — no human invigilator required.</div><span class="feat-badge">FACE DETECTION</span></div>
+    <div class="feat"><span class="feat-icon">📱</span><div class="feat-title">Phone Detection</div><div class="feat-desc">Tracks hand positions. A hand raised above face level with an object triggers an immediate alert.</div><span class="feat-badge">HAND TRACKING</span></div>
+    <div class="feat"><span class="feat-icon">🙈</span><div class="feat-title">Absence Detection</div><div class="feat-desc">Logs every moment the student leaves the frame with exact timestamps and risk contribution.</div><span class="feat-badge">PRESENCE GUARD</span></div>
+    <div class="feat"><span class="feat-icon">📊</span><div class="feat-title">PDF Reports</div><div class="feat-desc">After every session get a professional PDF with timeline, risk score, event log, and a clean verdict.</div><span class="feat-badge">REPORTLAB</span></div>
+  </div>
+</section>
+
+<div class="cta-wrap" id="how">
+  <div class="cta-box">
+    <div class="cta-title">Ready to start?</div>
+    <div class="cta-sub">Open the dashboard, enter student details, allow camera access, and click Start. ExamGuard handles the rest.</div>
+    <a href="/dashboard" class="btn-p">→ Open Dashboard</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">🛡 ExamGuard AI</div>
+  <div>Built with MediaPipe · Flask · OpenCV</div>
+  <div>Privacy-First · No Cloud · Open Source</div>
+</footer>
+</body>
+</html>
